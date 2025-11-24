@@ -1,5 +1,5 @@
 {
-  "name": "[CONTROLE] - Backup Profissional",
+  "name": "[CONTROLE] - Backup",
   "nodes": [
     {
       "parameters": {
@@ -15,7 +15,7 @@
         0,
         0
       ],
-      "id": "94a0e991-d482-46d7-92c5-8dafc8998188",
+      "id": "795b73d4-290c-47a4-a1da-5a7bd2d39ec4",
       "name": "Schedule Trigger"
     },
     {
@@ -62,7 +62,7 @@
         224,
         0
       ],
-      "id": "5982e07f-2aff-4c83-b99f-e9efa41ea5db",
+      "id": "bc78361a-1270-4fae-aa4f-29e3572b4ccc",
       "name": "Edit Fields - Variaveis"
     },
     {
@@ -75,12 +75,12 @@
         448,
         0
       ],
-      "id": "4a280bb3-0f64-45b8-b316-d17c395428fa",
+      "id": "d017ea8d-fee3-4c95-bd44-cb523e31f452",
       "name": "Execute Command - Conectar ao Github"
     },
     {
       "parameters": {
-        "command": "=sh << 'EOF'\n# Caminhos\nBACKUP_DIR=\"/home/node/{{ $('Edit Fields - Variaveis').item.json.repositorio }}\"\nWORKFLOWS_DIR=\"$BACKUP_DIR/workflows\"\nCREDENTIALS_DIR=\"$BACKUP_DIR/credentials\"\nTEMP_DIR=\"/tmp/n8n_backup_temp\"\n\n# Data e hora (Fuso horário de Brasília - UTC-3)\nexport TZ='America/Sao_Paulo'\nNOW=$(date '+%Y-%m-%d %H:%M')\nTAG_NAME=\"backup-$(date '+%Y%m%d-%H%M%S')\"\n\necho \"[$NOW] Iniciando backup do N8N...\"\n\n# Cria diretório temporário\nmkdir -p \"$TEMP_DIR\"\n\n# Vai para o diretório do backup\ncd \"$BACKUP_DIR\" || exit 1\ngit pull origin main\n\n# Salva lista de arquivos atuais NO GIT\nif [ -d \"$WORKFLOWS_DIR\" ]; then\n  git ls-files \"$WORKFLOWS_DIR/*.json\" 2>/dev/null | while read -r gitfile; do\n    if [ -f \"$gitfile\" ]; then\n      WORKFLOW_NAME=$(sed -n 's/.*\"name\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"$gitfile\" | head -1)\n      FILENAME=$(basename \"$gitfile\")\n      echo \"|${WORKFLOW_NAME}|${FILENAME}\" >> \"$TEMP_DIR/old_workflows.txt\"\n    fi\n  done\nfi\n\nif [ -d \"$CREDENTIALS_DIR\" ]; then\n  git ls-files \"$CREDENTIALS_DIR/*.json\" 2>/dev/null | while read -r gitfile; do\n    if [ -f \"$gitfile\" ]; then\n      CREDENTIAL_NAME=$(sed -n 's/.*\"name\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"$gitfile\" | head -1)\n      FILENAME=$(basename \"$gitfile\")\n      echo \"|${CREDENTIAL_NAME}|${FILENAME}\" >> \"$TEMP_DIR/old_credentials.txt\"\n    fi\n  done\nfi\n\n# Limpa diretórios anteriores\nrm -rf \"$WORKFLOWS_DIR\"\nrm -rf \"$CREDENTIALS_DIR\"\n\n# Recria pastas\nmkdir -p \"$WORKFLOWS_DIR\"\nmkdir -p \"$CREDENTIALS_DIR\"\n\n# Exporta dados do N8N\nn8n export:workflow --backup --output=\"$WORKFLOWS_DIR\"\nn8n export:credentials --decrypted --backup --output=\"$CREDENTIALS_DIR\"\n\nCOMMIT_COUNT=0\n\n# Detecta workflows deletados\nif [ -f \"$TEMP_DIR/old_workflows.txt\" ]; then\n  while IFS='|' read -r _ workflow_name filename; do\n    if [ -n \"$filename\" ] && [ ! -f \"$WORKFLOWS_DIR/$filename\" ]; then\n      if git ls-files --error-unmatch \"workflows/$filename\" > /dev/null 2>&1; then\n        git rm \"workflows/$filename\"\n        COMMIT_MSG=\"$NOW - [DELETADO] $workflow_name\"\n        git commit -m \"$COMMIT_MSG\"\n        COMMIT_COUNT=$((COMMIT_COUNT + 1))\n        echo \"[$NOW] Commit criado: [DELETADO] $workflow_name\"\n      fi\n    fi\n  done < \"$TEMP_DIR/old_workflows.txt\"\nfi\n\n# Faz commit individual para cada workflow (novos e modificados)\nif [ -d \"$WORKFLOWS_DIR\" ]; then\n  for file in \"$WORKFLOWS_DIR\"/*.json; do\n    if [ -f \"$file\" ]; then\n      WORKFLOW_NAME=$(sed -n 's/.*\"name\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"$file\" | head -1)\n      VERSION_COUNTER=$(sed -n 's/.*\"versionCounter\"[[:space:]]*:[[:space:]]*\\([0-9]*\\).*/\\1/p' \"$file\" | head -1)\n      \n      if [ -n \"$WORKFLOW_NAME\" ]; then\n        CHANGED=false\n        \n        if git ls-files --error-unmatch \"$file\" > /dev/null 2>&1; then\n          if ! git diff --quiet HEAD \"$file\" 2>/dev/null; then\n            CHANGED=true\n          fi\n        else\n          CHANGED=true\n        fi\n        \n        if [ \"$CHANGED\" = true ]; then\n          git add \"$file\"\n          \n          if [ -n \"$VERSION_COUNTER\" ]; then\n            COMMIT_MSG=\"$NOW - $WORKFLOW_NAME (v$VERSION_COUNTER)\"\n          else\n            COMMIT_MSG=\"$NOW - $WORKFLOW_NAME\"\n          fi\n          \n          git commit -m \"$COMMIT_MSG\"\n          COMMIT_COUNT=$((COMMIT_COUNT + 1))\n          echo \"[$NOW] Commit criado: $WORKFLOW_NAME\"\n        fi\n      fi\n    fi\n  done\nfi\n\n# Detecta credenciais deletadas\nif [ -f \"$TEMP_DIR/old_credentials.txt\" ]; then\n  while IFS='|' read -r _ credential_name filename; do\n    if [ -n \"$filename\" ] && [ ! -f \"$CREDENTIALS_DIR/$filename\" ]; then\n      if git ls-files --error-unmatch \"credentials/$filename\" > /dev/null 2>&1; then\n        git rm \"credentials/$filename\"\n        COMMIT_MSG=\"$NOW - [DELETADO] $credential_name\"\n        git commit -m \"$COMMIT_MSG\"\n        COMMIT_COUNT=$((COMMIT_COUNT + 1))\n        echo \"[$NOW] Commit criado: [DELETADO] $credential_name\"\n      fi\n    fi\n  done < \"$TEMP_DIR/old_credentials.txt\"\nfi\n\n# Faz commit individual para cada credencial (novas e modificadas)\nif [ -d \"$CREDENTIALS_DIR\" ]; then\n  for file in \"$CREDENTIALS_DIR\"/*.json; do\n    if [ -f \"$file\" ]; then\n      CREDENTIAL_NAME=$(sed -n 's/.*\"name\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"$file\" | head -1)\n      \n      if [ -n \"$CREDENTIAL_NAME\" ]; then\n        CHANGED=false\n        \n        if git ls-files --error-unmatch \"$file\" > /dev/null 2>&1; then\n          if ! git diff --quiet HEAD \"$file\" 2>/dev/null; then\n            CHANGED=true\n          fi\n        else\n          CHANGED=true\n        fi\n        \n        if [ \"$CHANGED\" = true ]; then\n          git add \"$file\"\n          COMMIT_MSG=\"$NOW - $CREDENTIAL_NAME\"\n          git commit -m \"$COMMIT_MSG\"\n          COMMIT_COUNT=$((COMMIT_COUNT + 1))\n          echo \"[$NOW] Commit criado: $CREDENTIAL_NAME\"\n        fi\n      fi\n    fi\n  done\nfi\n\n# Conta totais\nTOTAL_WORKFLOWS=$(find \"$WORKFLOWS_DIR\" -name \"*.json\" 2>/dev/null | wc -l)\nTOTAL_CREDENTIALS=$(find \"$CREDENTIALS_DIR\" -name \"*.json\" 2>/dev/null | wc -l)\n\n# Cria/Atualiza README.md com estatísticas\ncat > \"$BACKUP_DIR/README.md\" << READMEEOF\n# 📦 Backup N8N - XHAIR\n\n> Backup automático dos workflows e credenciais do N8N\n\n## 📊 Estatísticas\n\n- **Workflows:** $TOTAL_WORKFLOWS\n- **Credenciais:** $TOTAL_CREDENTIALS\n- **Último backup:** $NOW\n- **Tag:** $TAG_NAME\n\n## 📁 Estrutura\n\n\\`\\`\\`\n/workflows/     → $TOTAL_WORKFLOWS arquivos\n/credentials/   → $TOTAL_CREDENTIALS arquivos\n\\`\\`\\`\n\n---\n\n*Gerado automaticamente em $NOW*\nREADMEEOF\n\n# Adiciona README ao commit se foi modificado\nif [ -f \"$BACKUP_DIR/README.md\" ]; then\n  git add \"$BACKUP_DIR/README.md\"\n  if ! git diff --cached --quiet \"$BACKUP_DIR/README.md\" 2>/dev/null; then\n    git commit -m \"$NOW - Atualização de estatísticas\"\n    COMMIT_COUNT=$((COMMIT_COUNT + 1))\n    echo \"[$NOW] README.md atualizado\"\n  fi\nfi\n\n# Cria tag apenas se houve commits\nif [ $COMMIT_COUNT -gt 0 ]; then\n  git tag -a \"$TAG_NAME\" -m \"Backup automático - $COMMIT_COUNT alterações\"\n  echo \"[$NOW] Tag criada: $TAG_NAME\"\n  \n  # Push de todos os commits e tags\n  git push origin main\n  git push --tags\n  \n  echo \"[$NOW] Backup enviado para o GitHub com sucesso.\"\n  echo \"[$NOW] Total de commits: $COMMIT_COUNT\"\n  echo \"[$NOW] Total de workflows: $TOTAL_WORKFLOWS\"\n  echo \"[$NOW] Total de credenciais: $TOTAL_CREDENTIALS\"\n  echo \"[$NOW] Tag: $TAG_NAME\"\nelse\n  echo \"[$NOW] Nenhuma alteração detectada. Backup ignorado.\"\nfi\n\n# Limpa arquivos temporários\nrm -rf \"$TEMP_DIR\"\nEOF"
+        "command": "=sh << 'EOF'\n# Caminhos\nBACKUP_DIR=\"/home/node/{{ $('Edit Fields - Variaveis').item.json.repositorio }}\"\nWORKFLOWS_DIR=\"$BACKUP_DIR/workflows\"\nCREDENTIALS_DIR=\"$BACKUP_DIR/credentials\"\nTEMP_DIR=\"/tmp/n8n_backup_temp\"\n\n# Data e hora (Fuso horário de Brasília - UTC-3)\nexport TZ='America/Sao_Paulo'\nNOW=$(date '+%Y-%m-%d %H:%M')\nTAG_NAME=\"backup-$(date '+%Y%m%d-%H%M%S')\"\n\necho \"[$NOW] Iniciando backup do N8N...\"\n\n# Cria diretório temporário\nmkdir -p \"$TEMP_DIR\"\n\n# Vai para o diretório do backup\ncd \"$BACKUP_DIR\" || exit 1\ngit pull origin main\n\n# Salva lista de arquivos atuais NO GIT\nif [ -d \"$WORKFLOWS_DIR\" ]; then\n  git ls-files \"$WORKFLOWS_DIR/*.json\" 2>/dev/null | while read -r gitfile; do\n    if [ -f \"$gitfile\" ]; then\n      WORKFLOW_NAME=$(sed -n 's/.*\"name\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"$gitfile\" | head -1)\n      FILENAME=$(basename \"$gitfile\")\n      echo \"|${WORKFLOW_NAME}|${FILENAME}\" >> \"$TEMP_DIR/old_workflows.txt\"\n    fi\n  done\nfi\n\nif [ -d \"$CREDENTIALS_DIR\" ]; then\n  git ls-files \"$CREDENTIALS_DIR/*.json\" 2>/dev/null | while read -r gitfile; do\n    if [ -f \"$gitfile\" ]; then\n      CREDENTIAL_NAME=$(sed -n 's/.*\"name\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"$gitfile\" | head -1)\n      FILENAME=$(basename \"$gitfile\")\n      echo \"|${CREDENTIAL_NAME}|${FILENAME}\" >> \"$TEMP_DIR/old_credentials.txt\"\n    fi\n  done\nfi\n\n# Limpa diretórios anteriores\nrm -rf \"$WORKFLOWS_DIR\"\nrm -rf \"$CREDENTIALS_DIR\"\n\n# Recria pastas\nmkdir -p \"$WORKFLOWS_DIR\"\nmkdir -p \"$CREDENTIALS_DIR\"\n\n# Exporta dados do N8N\nn8n export:workflow --backup --output=\"$WORKFLOWS_DIR\"\nn8n export:credentials --decrypted --backup --output=\"$CREDENTIALS_DIR\"\n\nCOMMIT_COUNT=0\n\n# Detecta workflows deletados\nif [ -f \"$TEMP_DIR/old_workflows.txt\" ]; then\n  while IFS='|' read -r _ workflow_name filename; do\n    if [ -n \"$filename\" ] && [ ! -f \"$WORKFLOWS_DIR/$filename\" ]; then\n      if git ls-files --error-unmatch \"workflows/$filename\" > /dev/null 2>&1; then\n        git rm \"workflows/$filename\"\n        COMMIT_MSG=\"$NOW - [DELETADO] $workflow_name\"\n        git commit -m \"$COMMIT_MSG\"\n        COMMIT_COUNT=$((COMMIT_COUNT + 1))\n        echo \"[$NOW] Commit criado: [DELETADO] $workflow_name\"\n      fi\n    fi\n  done < \"$TEMP_DIR/old_workflows.txt\"\nfi\n\n# Faz commit individual para cada workflow (novos e modificados)\nif [ -d \"$WORKFLOWS_DIR\" ]; then\n  for file in \"$WORKFLOWS_DIR\"/*.json; do\n    if [ -f \"$file\" ]; then\n      WORKFLOW_NAME=$(sed -n 's/.*\"name\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"$file\" | head -1)\n      VERSION_COUNTER=$(sed -n 's/.*\"versionCounter\"[[:space:]]*:[[:space:]]*\\([0-9]*\\).*/\\1/p' \"$file\" | head -1)\n      \n      if [ -n \"$WORKFLOW_NAME\" ]; then\n        CHANGED=false\n        \n        if git ls-files --error-unmatch \"$file\" > /dev/null 2>&1; then\n          if ! git diff --quiet HEAD \"$file\" 2>/dev/null; then\n            CHANGED=true\n          fi\n        else\n          CHANGED=true\n        fi\n        \n        if [ \"$CHANGED\" = true ]; then\n          git add \"$file\"\n          \n          if [ -n \"$VERSION_COUNTER\" ]; then\n            COMMIT_MSG=\"$NOW - $WORKFLOW_NAME (v$VERSION_COUNTER)\"\n          else\n            COMMIT_MSG=\"$NOW - $WORKFLOW_NAME\"\n          fi\n          \n          git commit -m \"$COMMIT_MSG\"\n          COMMIT_COUNT=$((COMMIT_COUNT + 1))\n          echo \"[$NOW] Commit criado: $WORKFLOW_NAME\"\n        fi\n      fi\n    fi\n  done\nfi\n\n# Detecta credenciais deletadas\nif [ -f \"$TEMP_DIR/old_credentials.txt\" ]; then\n  while IFS='|' read -r _ credential_name filename; do\n    if [ -n \"$filename\" ] && [ ! -f \"$CREDENTIALS_DIR/$filename\" ]; then\n      if git ls-files --error-unmatch \"credentials/$filename\" > /dev/null 2>&1; then\n        git rm \"credentials/$filename\"\n        COMMIT_MSG=\"$NOW - [DELETADO] $credential_name\"\n        git commit -m \"$COMMIT_MSG\"\n        COMMIT_COUNT=$((COMMIT_COUNT + 1))\n        echo \"[$NOW] Commit criado: [DELETADO] $credential_name\"\n      fi\n    fi\n  done < \"$TEMP_DIR/old_credentials.txt\"\nfi\n\n# Faz commit individual para cada credencial (novas e modificadas)\nif [ -d \"$CREDENTIALS_DIR\" ]; then\n  for file in \"$CREDENTIALS_DIR\"/*.json; do\n    if [ -f \"$file\" ]; then\n      CREDENTIAL_NAME=$(sed -n 's/.*\"name\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' \"$file\" | head -1)\n      \n      if [ -n \"$CREDENTIAL_NAME\" ]; then\n        CHANGED=false\n        \n        if git ls-files --error-unmatch \"$file\" > /dev/null 2>&1; then\n          if ! git diff --quiet HEAD \"$file\" 2>/dev/null; then\n            CHANGED=true\n          fi\n        else\n          CHANGED=true\n        fi\n        \n        if [ \"$CHANGED\" = true ]; then\n          git add \"$file\"\n          COMMIT_MSG=\"$NOW - $CREDENTIAL_NAME\"\n          git commit -m \"$COMMIT_MSG\"\n          COMMIT_COUNT=$((COMMIT_COUNT + 1))\n          echo \"[$NOW] Commit criado: $CREDENTIAL_NAME\"\n        fi\n      fi\n    fi\n  done\nfi\n\n# Conta totais\nTOTAL_WORKFLOWS=$(find \"$WORKFLOWS_DIR\" -name \"*.json\" 2>/dev/null | wc -l)\nTOTAL_CREDENTIALS=$(find \"$CREDENTIALS_DIR\" -name \"*.json\" 2>/dev/null | wc -l)\n\n# Cria/Atualiza README.md com estatísticas\ncat > \"$BACKUP_DIR/README.md\" << READMEEOF\n# 📦 Backup N8N - {{ $('Edit Fields - Variaveis').item.json.repositorio }}\n\n> Backup automático dos workflows e credenciais do N8N\n\n## 📊 Estatísticas\n\n- **Workflows:** $TOTAL_WORKFLOWS\n- **Credenciais:** $TOTAL_CREDENTIALS\n- **Último backup:** $NOW\n- **Tag:** $TAG_NAME\n\n## 📁 Estrutura\n\n\\`\\`\\`\n/workflows/     → $TOTAL_WORKFLOWS arquivos\n/credentials/   → $TOTAL_CREDENTIALS arquivos\n\\`\\`\\`\n\n---\n\n*Gerado automaticamente em $NOW*\nREADMEEOF\n\n# Adiciona README ao commit se foi modificado\nif [ -f \"$BACKUP_DIR/README.md\" ]; then\n  git add \"$BACKUP_DIR/README.md\"\n  if ! git diff --cached --quiet \"$BACKUP_DIR/README.md\" 2>/dev/null; then\n    git commit -m \"$NOW - Atualização de estatísticas\"\n    COMMIT_COUNT=$((COMMIT_COUNT + 1))\n    echo \"[$NOW] README.md atualizado\"\n  fi\nfi\n\n# Cria tag apenas se houve commits\nif [ $COMMIT_COUNT -gt 0 ]; then\n  git tag -a \"$TAG_NAME\" -m \"Backup automático - $COMMIT_COUNT alterações\"\n  echo \"[$NOW] Tag criada: $TAG_NAME\"\n  \n  # Push de todos os commits e tags\n  git push origin main\n  git push --tags\n  \n  echo \"[$NOW] Backup enviado para o GitHub com sucesso.\"\n  echo \"[$NOW] Total de commits: $COMMIT_COUNT\"\n  echo \"[$NOW] Total de workflows: $TOTAL_WORKFLOWS\"\n  echo \"[$NOW] Total de credenciais: $TOTAL_CREDENTIALS\"\n  echo \"[$NOW] Tag: $TAG_NAME\"\nelse\n  echo \"[$NOW] Nenhuma alteração detectada. Backup ignorado.\"\nfi\n\n# Limpa arquivos temporários\nrm -rf \"$TEMP_DIR\"\nEOF"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
@@ -88,23 +88,8 @@
         672,
         0
       ],
-      "id": "ef2c9b84-5977-4a60-883e-9dafb9c6c4d4",
+      "id": "2b2af9b6-5fce-4870-8105-05743c77b2b7",
       "name": "Execute Command - Executar Backup"
-    },
-    {
-      "parameters": {
-        "events": [
-          "update"
-        ]
-      },
-      "type": "n8n-nodes-base.n8nTrigger",
-      "typeVersion": 1,
-      "position": [
-        0,
-        -176
-      ],
-      "id": "61406bb4-f911-4f06-a1c7-7c9947eb8fcc",
-      "name": "n8n Trigger"
     }
   ],
   "pinData": {},
@@ -143,14 +128,14 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "e873e934-cf75-47cc-b125-ae11a1ce7104",
+  "versionId": "21387958-9401-4b0f-9db5-d06aa69e2e6b",
   "meta": {
     "instanceId": "3ebf068a7463355530a2236d02f3bb567c6f95563bec65299cb1958ee7336464"
   },
-  "id": "K7Jf6lAJVYnwrhya",
+  "id": "nU1ErPZbzIQMW9FG",
   "tags": []
 }
