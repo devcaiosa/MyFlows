@@ -1,0 +1,514 @@
+{
+  "name": "QRCODE",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "={{ $('Mude Aqui').first().json.urlWaha }}/api/{{ $('Mude Aqui').first().json.instancia }}/auth/qr",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format",
+              "value": "image"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "qrcode.png"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        272
+      ],
+      "id": "ba2d2957-6eae-4d02-9ca8-e3cd0e8ef3e5",
+      "name": "[WAHA] - qrImage",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CJ64Uscjak6LOlCw",
+          "name": "[WAHA] - FlowMidas"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Mude Aqui').first().json.urlWaha }}/api/sessions/{{ $('Mude Aqui').item.json.instancia }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -688,
+        192
+      ],
+      "id": "af0889e2-52e9-494a-8296-90968c80e691",
+      "name": "status",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CJ64Uscjak6LOlCw",
+          "name": "[WAHA] - FlowMidas"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Mude Aqui').first().json.urlWaha }}/api/sessions/{{ $('Mude Aqui').first().json.instancia }}/restart",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        32,
+        272
+      ],
+      "id": "73c77311-d5be-4ace-8375-816d82821b84",
+      "name": "restart",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CJ64Uscjak6LOlCw",
+          "name": "[WAHA] - FlowMidas"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        272
+      ],
+      "id": "25b05923-4116-45a4-bd4d-8345a3963de0",
+      "name": "output"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        32,
+        64
+      ],
+      "id": "854762cd-8cd9-48e9-b1e2-7ddceee3946e",
+      "name": "Output"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -160,
+        256
+      ],
+      "id": "5101e02f-caed-4f67-92a6-8313f2a84f3c",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "html": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <meta http-equiv=\"refresh\" content=\"30; url={{ $('qrcode').item.json.webhookUrl }}\">\n    <title>Conecte seu WhatsApp</title>\n    <!-- Fontes do Google -->\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n    <link href=\"https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap\" rel=\"stylesheet\">\n    <!-- Biblioteca de Ícones (Boxicons) -->\n    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>\n    <style>\n        :root {\n            /* Paleta de Cores */\n            --whatsapp-green: #25D366;\n            --background-gradient-start: #f5f7fa;\n            --background-gradient-end: #eef2f7;\n            --card-background: #ffffff;\n            --text-dark: #333;\n            --text-medium: #555;\n            --text-light: #888;\n            --shadow-color: rgba(0, 0, 0, 0.08);\n            --border-color: #eaeaea;\n        }\n\n        /* Reset Básico e Estilo do Corpo */\n        body {\n            font-family: 'Poppins', sans-serif;\n            background: linear-gradient(135deg, var(--background-gradient-start) 0%, var(--background-gradient-end) 100%);\n            display: flex;\n            justify-content: center;\n            align-items: center;\n            min-height: 100vh;\n            margin: 0;\n            color: var(--text-dark);\n            padding: 20px;\n            box-sizing: border-box;\n            -webkit-font-smoothing: antialiased;\n            -moz-osx-font-smoothing: grayscale;\n        }\n\n        /* Container Principal */\n        .container {\n            background-color: var(--card-background);\n            padding: 40px 50px;\n            border-radius: 20px;\n            box-shadow: 0 8px 32px var(--shadow-color);\n            text-align: center;\n            max-width: 480px;\n            width: 100%;\n            border-top: 5px solid var(--whatsapp-green);\n            opacity: 0;\n            transform: translateY(20px);\n            animation: fadeInSlideUp 0.7s ease-out 0.2s forwards;\n        }\n\n        /* Título Principal */\n        h1 {\n            font-size: 28px;\n            font-weight: 700;\n            margin: 0 0 15px 0;\n            color: var(--text-dark);\n            opacity: 0;\n            transform: translateY(10px);\n            animation: fadeInSlideUp 0.6s ease-out 0.5s forwards;\n        }\n\n        /* Parágrafos de Texto */\n        p {\n            color: var(--text-medium);\n            margin: 0 0 24px 0;\n            font-size: 16px;\n            line-height: 1.6;\n            opacity: 0;\n            transform: translateY(10px);\n            animation: fadeInSlideUp 0.6s ease-out 0.7s forwards;\n        }\n\n        /* CSS para o Contador */\n        .countdown {\n            font-size: 14px;\n            color: var(--text-light);\n            margin-top: -10px;\n            margin-bottom: 25px;\n            font-weight: 500;\n            opacity: 0;\n            transform: translateY(10px);\n            animation: fadeInSlideUp 0.6s ease-out 0.9s forwards;\n        }\n\n        .countdown #timer {\n            font-weight: 700;\n            color: var(--text-dark);\n        }\n\n        /* Container do QR Code */\n        .qr-code-container {\n            padding: 20px;\n            border: 1px solid var(--border-color);\n            border-radius: 16px;\n            margin: 25px auto 30px auto;\n            display: inline-block;\n            background-color: #fbfdff;\n            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);\n            position: relative;\n            overflow: hidden;\n            opacity: 0;\n            transform: scale(0.9);\n            animation: fadeInScale 0.6s ease-out 1s forwards;\n        }\n\n        .qr-code-container::before {\n            content: '';\n            position: absolute;\n            top: 0;\n            left: 0;\n            right: 0;\n            bottom: 0;\n            border: 3px solid var(--whatsapp-green);\n            border-radius: 13px;\n            opacity: 0;\n            animation: qrCodeBorderPulse 2s ease-out 1.2s forwards infinite alternate;\n        }\n\n        .qr-code-container img {\n            display: block;\n            width: 264px;\n            height: 264px;\n            border-radius: 8px;\n            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.05));\n        }\n\n        /* Instruções */\n        .instructions {\n            background-color: #fbfdff;\n            border: 1px solid var(--border-color);\n            border-radius: 12px;\n            padding: 25px;\n            text-align: left;\n            margin-bottom: 25px;\n            opacity: 0;\n            transform: translateY(10px);\n            animation: fadeInSlideUp 0.6s ease-out 1.3s forwards;\n        }\n\n        .instructions ol {\n            padding-left: 0;\n            margin: 0;\n            list-style: none;\n        }\n\n        .instructions li {\n            display: flex;\n            align-items: flex-start;\n            margin-bottom: 15px;\n            font-size: 15px;\n            color: var(--text-light);\n            line-height: 1.5;\n        }\n\n        .instructions li:last-child {\n            margin-bottom: 0;\n        }\n\n        .instructions li i {\n            font-size: 22px;\n            color: var(--whatsapp-green);\n            margin-right: 15px;\n            flex-shrink: 0;\n            padding-top: 2px;\n        }\n\n        .instructions strong {\n            color: var(--text-dark);\n            font-weight: 600;\n        }\n\n        /* Nota de Rodapé */\n        .footer-note {\n            margin-top: 30px;\n            font-size: 13px;\n            color: #b0b0b0;\n            opacity: 0;\n            transform: translateY(10px);\n            animation: fadeInSlideUp 0.6s ease-out 1.6s forwards;\n        }\n\n        /* Animações */\n        @keyframes fadeInSlideUp { to { opacity: 1; transform: translateY(0); } }\n        @keyframes fadeInScale { to { opacity: 1; transform: scale(1); } }\n        @keyframes qrCodeBorderPulse {\n            0% { opacity: 0; transform: scale(0.98); border-color: rgba(37, 211, 102, 0.4); }\n            50% { opacity: 1; transform: scale(1); border-color: rgba(37, 211, 102, 1); }\n            100% { opacity: 0; transform: scale(0.98); border-color: rgba(37, 211, 102, 0.4); }\n        }\n\n        /* Responsividade */\n        @media (max-width: 500px) {\n            .container { padding: 30px 25px; }\n            h1 { font-size: 24px; }\n            .qr-code-container img { width: 220px; height: 220px; }\n            .instructions { padding: 20px; }\n            .instructions li i { font-size: 20px; margin-right: 10px; }\n        }\n    </style>\n</head>\n<body>\n    <div class=\"container\">\n        <h1>Conecte seu WhatsApp</h1>\n        <p>Escaneie o código abaixo para iniciar a sessão.</p>\n\n        <p class=\"countdown\">Este código expira em <span id=\"timer\">30</span> segundos.</p>\n        \n        <div class=\"qr-code-container\">\n            <img src=\"data:image/png;base64,{{ $('toBase64').item.json.base64 }}\" alt=\"QR Code do WhatsApp\" onload=\"(function(){var t=30;var e=document.getElementById('timer');var c=document.getElementById('countdownText');setInterval(function(){t--;if(t>=0){e.textContent=t;}if(t<=0){c.textContent='Código expirado. Atualizando a página...';}},1000);})()\">\n        </div>\n\n        <div class=\"instructions\">\n            <ol>\n                <li>\n                    <i class='bx bxl-whatsapp'></i>\n                    <span>Abra o WhatsApp no seu celular.</span>\n                </li>\n                <li>\n                    <i class='bx bx-devices'></i>\n                    <span>Toque em <strong>Configurações</strong> e selecione <strong>Aparelhos conectados</strong>.</span>\n                </li>\n                <li>\n                    <i class='bx bx-link-alt'></i>\n                    <span>Toque em <strong>Conectar um aparelho</strong>.</span>\n                </li>\n                <li>\n                    <i class='bx bx-scan'></i>\n                    <span>Aponte seu celular para esta tela para capturar o código.</span>\n                </li>\n            </ol>\n        </div>\n        \n        <p class=\"footer-note\">A página será atualizada automaticamente assim que a conexão for estabelecida.</p>\n    </div>\n</body>\n</html>"
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        640,
+        272
+      ],
+      "id": "054cb287-2b27-468d-ad29-c48086c8acb0",
+      "name": "QRCODE"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Código para o N8N - Code Node\n// Converte binário (imagem QR Code) para Base64\n\n// Obtém os dados binários do item de entrada\nconst inputData = $input.all()[0];\nconst binaryData = inputData.binary;\n\n// Verifica se existe dados binários\nif (!binaryData) {\n  throw new Error('Nenhum dado binário encontrado no item');\n}\n\n// Obtém a primeira chave disponível dos dados binários\nconst binaryKeys = Object.keys(binaryData);\nif (binaryKeys.length === 0) {\n  throw new Error('Nenhuma chave de dados binários encontrada');\n}\n\nconst binaryKey = binaryKeys[0]; // Usa a primeira chave disponível\nconsole.log('Chaves binárias disponíveis:', binaryKeys);\nconsole.log('Usando chave:', binaryKey);\n\n// Obtém o buffer da imagem\nconst imageBuffer = await this.helpers.getBinaryDataBuffer(0, binaryKey);\n\n// Converte o buffer para Base64\nconst base64String = imageBuffer.toString('base64');\n\n// Obtém as informações do arquivo binário\nconst fileInfo = binaryData[binaryKey];\n\n// Cria o Data URL completo (opcional - inclui o tipo MIME)\nconst dataUrl = `data:${fileInfo.mimeType};base64,${base64String}`;\n\n// Retorna os dados processados\nreturn [{\n  json: {\n    filename: fileInfo.fileName,\n    mimeType: fileInfo.mimeType,\n    fileSize: fileInfo.fileSize,\n    base64: base64String,\n    dataUrl: dataUrl,\n    originalBinaryKey: binaryKey,\n    availableKeys: binaryKeys\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        272
+      ],
+      "id": "e9e53fc7-8dc0-49fa-8ebb-781fb5cae2c2",
+      "name": "toBase64"
+    },
+    {
+      "parameters": {
+        "html": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Conexão Bem-Sucedida</title>\n    <!-- Fontes do Google -->\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n    <link href=\"https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap\" rel=\"stylesheet\">\n    <!-- Biblioteca de Ícones (Boxicons) -->\n    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>\n    <style>\n        :root {\n            /* Paleta de Cores */\n            --whatsapp-green: #25D366;\n            --whatsapp-green-dark: #1EBE55; /* Cor mais escura para hover */\n            --status-working: #28a745;\n            --background-gradient-start: #f5f7fa;\n            --background-gradient-end: #eef2f7;\n            --card-background: #ffffff;\n            --text-dark: #333;\n            --text-medium: #555;\n            --text-light: #888;\n            --shadow-color: rgba(0, 0, 0, 0.08);\n            --shadow-color-success: rgba(37, 211, 102, 0.3); /* Sombra verde */\n            --border-color: #eaeaea;\n        }\n\n        /* Reset Básico e Estilo do Corpo */\n        body {\n            font-family: 'Poppins', sans-serif;\n            background: linear-gradient(135deg, var(--background-gradient-start) 0%, var(--background-gradient-end) 100%);\n            display: flex;\n            justify-content: center;\n            align-items: center;\n            min-height: 100vh;\n            margin: 0;\n            color: var(--text-dark);\n            padding: 20px;\n            box-sizing: border-box;\n        }\n\n        /* Container Principal */\n        .container {\n            background-color: var(--card-background);\n            padding: 40px 50px;\n            border-radius: 20px;\n            box-shadow: 0 8px 32px var(--shadow-color);\n            text-align: center;\n            max-width: 480px;\n            width: 100%;\n            border-top: 5px solid var(--whatsapp-green);\n            opacity: 0;\n            transform: translateY(20px);\n            animation: fadeInSlideUp 0.7s ease-out 0.2s forwards;\n        }\n\n        /* Ícone de Sucesso Animado */\n        .success-icon {\n            width: 80px;\n            height: 80px;\n            margin: 0 auto 20px auto;\n            opacity: 0;\n            transform: scale(0.8);\n            animation: fadeInScale 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.5s forwards;\n        }\n\n        .checkmark__circle {\n            stroke-dasharray: 166;\n            stroke-dashoffset: 166;\n            stroke-width: 3;\n            stroke: var(--whatsapp-green);\n            fill: none;\n            animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) 0.8s forwards;\n        }\n\n        .checkmark__check {\n            transform-origin: 50% 50%;\n            stroke-dasharray: 48;\n            stroke-dashoffset: 48;\n            stroke-width: 4;\n            stroke: var(--whatsapp-green);\n            fill: none;\n            animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 1.2s forwards;\n        }\n\n        /* Tipografia */\n        h1 {\n            font-size: 28px;\n            font-weight: 700;\n            margin: 0 0 15px 0;\n            color: var(--text-dark);\n            opacity: 0;\n            transform: translateY(10px);\n            animation: fadeInSlideUp 0.6s ease-out 0.8s forwards;\n        }\n\n        /* Bloco de Informações do Perfil */\n        .profile-info {\n            background-color: #fbfdff;\n            border: 1px solid var(--border-color);\n            border-radius: 12px;\n            padding: 25px;\n            text-align: left;\n            margin: 30px 0;\n            opacity: 0;\n            transform: translateY(10px);\n            animation: fadeInSlideUp 0.6s ease-out 1.1s forwards;\n        }\n\n        .profile-info h2 {\n            font-size: 22px;\n            margin: 0 0 20px 0;\n            text-align: center;\n            color: var(--text-medium);\n            font-weight: 600;\n        }\n\n        .detail-item {\n            display: flex;\n            justify-content: space-between;\n            align-items: center;\n            padding: 15px 0;\n            font-size: 16px;\n        }\n        \n        .detail-item + .detail-item {\n            border-top: 1px solid var(--border-color);\n        }\n\n        .detail-label {\n            display: flex;\n            align-items: center;\n            color: var(--text-light);\n        }\n\n        .detail-label i {\n            font-size: 20px;\n            margin-right: 12px;\n            color: var(--whatsapp-green);\n        }\n\n        .detail-value {\n            color: var(--text-medium);\n            font-weight: 600;\n            display: flex;\n            align-items: center;\n        }\n        \n        .status-badge {\n            display: inline-block;\n            width: 10px;\n            height: 10px;\n            background-color: var(--status-working);\n            border-radius: 50%;\n            margin-right: 10px;\n            box-shadow: 0 0 0 rgba(40, 167, 69, 0.4);\n            animation: pulse 2s infinite;\n        }\n\n        /* --- ESTILO DO BOTÃO (NOVO) --- */\n        .action-button {\n            display: inline-flex;\n            align-items: center;\n            justify-content: center;\n            padding: 14px 30px;\n            background-color: var(--whatsapp-green);\n            color: #fff;\n            font-size: 16px;\n            font-weight: 600;\n            text-decoration: none;\n            border-radius: 12px;\n            border: none;\n            cursor: pointer;\n            transition: all 0.3s ease;\n            width: 100%;\n            box-sizing: border-box;\n            opacity: 0;\n            transform: translateY(10px);\n            /* Animação após o card de perfil */\n            animation: fadeInSlideUp 0.6s ease-out 1.4s forwards;\n            margin-bottom: 25px;\n        }\n\n        .action-button i {\n            font-size: 22px;\n            margin-right: 10px;\n        }\n\n        .action-button:hover {\n            background-color: var(--whatsapp-green-dark);\n            transform: translateY(-3px);\n            box-shadow: 0 6px 20px var(--shadow-color-success);\n        }\n\n        /* Nota de Rodapé */\n        .footer-note {\n            font-size: 14px;\n            color: #b0b0b0;\n            opacity: 0;\n            transform: translateY(10px);\n            /* Animação após o botão */\n            animation: fadeInSlideUp 0.6s ease-out 1.7s forwards;\n        }\n\n        /* Animações */\n        @keyframes stroke {\n            100% { stroke-dashoffset: 0; }\n        }\n\n        @keyframes fadeInScale {\n            to { opacity: 1; transform: scale(1); }\n        }\n        \n        @keyframes fadeInSlideUp {\n            to { opacity: 1; transform: translateY(0); }\n        }\n\n        @keyframes pulse {\n            0% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7); }\n            70% { box-shadow: 0 0 0 10px rgba(40, 167, 69, 0); }\n            100% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }\n        }\n    </style>\n</head>\n<body>\n\n    <div class=\"container\">\n        <div class=\"success-icon\">\n            <svg class=\"checkmark\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 52 52\">\n                <circle class=\"checkmark__circle\" cx=\"26\" cy=\"26\" r=\"25\" fill=\"none\"/>\n                <path class=\"checkmark__check\" fill=\"none\" d=\"M14.1 27.2l7.1 7.2 16.7-16.8\"/>\n            </svg>\n        </div>\n\n        <h1>WhatsApp Conectado!</h1>\n\n        <div class=\"profile-info\">\n            <h2>{{ $('status').item.json.me.pushName }}</h2>\n            \n            <div class=\"detail-item\">\n                <div class=\"detail-label\">\n                    <i class='bx bxs-phone'></i>\n                    <span>Número</span>\n                </div>\n                <strong class=\"detail-value\">{{ $('status').item.json.me.id }}</strong>\n            </div>\n            \n            <div class=\"detail-item\">\n                <div class=\"detail-label\">\n                    <i class='bx bxs-bar-chart-alt-2'></i>\n                    <span>Status</span>\n                </div>\n                <strong class=\"detail-value\"><span class=\"status-badge\"></span>{{ $('status').item.json.status }}</strong>\n            </div>\n        </div>\n\n        <!-- BOTÃO DE AÇÃO ADICIONADO AQUI -->\n        <!-- Captura o valor do host (invisível) -->\n        <span id=\"hostValue\" style=\"display: none;\">{{ $('qrcode').item.json.headers.host }}</span>\n        \n        <a href=\"#\" id=\"backButton\" class=\"action-button\">\n            <i class='bx bx-home-alt'></i>\n            <span>Voltar para o Início</span>\n        </a>\n\n        <p class=\"footer-note\">Você pode fechar esta página com segurança.</p>\n    </div>\n\n    <script>\n        // Pega o valor do host que foi renderizado corretamente\n        const hostValue = document.getElementById('hostValue').textContent.trim();\n        const backButton = document.getElementById('backButton');\n        \n        // Define o href dinamicamente\n        if (hostValue) {\n            backButton.href = `https://${hostValue}/webhook/qrcode`;\n        } else {\n            // Fallback: usa o host atual da página\n            backButton.href = `https://${window.location.host}/webhook/qrcode`;\n        }\n    </script>\n\n</body>\n</html>"
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        64
+      ],
+      "id": "66acc68d-e51b-4e1f-8f50-565610c5276e",
+      "name": "conectado"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('status').first().json.status}}",
+                    "rightValue": "WORKING",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d5c11123-381d-4911-9701-a1d9c1ca0e17"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WORKING"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f9a1deea-a54a-4616-99c7-d042e55cb9b2",
+                    "leftValue": "={{ $('status').first().json.status}}",
+                    "rightValue": "SCAN_QR_CODE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SCAN_QR_CODE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "021faa3f-2d1d-4fa6-b1c7-c28ed2e1827b",
+                    "leftValue": "={{ $('status').first().json.status}}",
+                    "rightValue": "FAILED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "FAILED"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4cb58bda-a9b8-43a4-9c55-f5f9f4365661",
+                    "leftValue": "={{ $('status').first().json.status}}",
+                    "rightValue": "STARTING",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "STARTING"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -480,
+        160
+      ],
+      "id": "aed412fc-7317-4cc2-9bdc-0a3139b48161",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "path": "lerqrcode",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1104,
+        192
+      ],
+      "id": "09aaa488-a6de-434c-bb13-82df892ca35d",
+      "name": "qrcode",
+      "webhookId": "27929cbf-9dc3-4770-8797-6f82772c900b"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6130e2f9-d1ec-4204-afa2-f04cb6175409",
+              "name": "urlWaha",
+              "value": "https://apiwaha.flowmidas.club",
+              "type": "string"
+            },
+            {
+              "id": "71d4df4b-a50f-461c-b3b3-3fa6e7849bc3",
+              "name": "instancia",
+              "value": "Caio",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -896,
+        192
+      ],
+      "id": "573c81a1-94a3-452d-a8f0-8ed21044f18b",
+      "name": "Mude Aqui"
+    }
+  ],
+  "pinData": {
+    "qrcode": [
+      {
+        "json": {
+          "headers": {
+            "host": "webhooks.flowmidas.club",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36",
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+            "accept-encoding": "gzip, deflate, br, zstd",
+            "accept-language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control": "max-age=0",
+            "if-none-match": "W/\"3993-qAtZgORDNl124/pE/jPKwzzzen8\"",
+            "priority": "u=0, i",
+            "sec-ch-ua": "\"Not(A:Brand\";v=\"8\", \"Chromium\";v=\"144\", \"Google Chrome\";v=\"144\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "sec-fetch-dest": "document",
+            "sec-fetch-mode": "navigate",
+            "sec-fetch-site": "cross-site",
+            "upgrade-insecure-requests": "1",
+            "x-forwarded-for": "189.126.42.85",
+            "x-forwarded-host": "webhooks.flowmidas.club",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik_traefik.1",
+            "x-real-ip": "189.126.42.85"
+          },
+          "params": {},
+          "query": {},
+          "body": {},
+          "webhookUrl": "https://webhooks.flowmidas.club/webhook/lerqrcode",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "[WAHA] - qrImage": {
+      "main": [
+        [
+          {
+            "node": "toBase64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "status": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "restart": {
+      "main": [
+        [
+          {
+            "node": "[WAHA] - qrImage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "restart",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QRCODE": {
+      "main": [
+        [
+          {
+            "node": "output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "toBase64": {
+      "main": [
+        [
+          {
+            "node": "QRCODE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "conectado": {
+      "main": [
+        [
+          {
+            "node": "Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "conectado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "qrcode": {
+      "main": [
+        [
+          {
+            "node": "Mude Aqui",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mude Aqui": {
+      "main": [
+        [
+          {
+            "node": "status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "f0d01b97-5387-42c0-a0aa-15de7c5f26fb",
+  "meta": {
+    "instanceId": "d47decf17b971c33cf7b5dec9572b981142fa85c3d30a8a0eb41b58fe2f3b048"
+  },
+  "id": "PzIWGU3XPBsYwihIO2jZa",
+  "tags": []
+}
